@@ -1,86 +1,47 @@
-# OIP Crawler
+# Task 3 — Inverted Index and Boolean Search
 
-Небольшой краулер для загрузки HTML‑страниц из заранее подготовленного списка.
+Реализация 3‑го задания:
+1. Построение инвертированного индекса терминов.
+2. Булев поиск с операторами `AND`, `OR`, `NOT` и поддержкой скобок.
+3. Слова запроса лемматизируются перед поиском.
 
-## Документация
-- Deployment Manual: `DEPLOYMENT.md`
-- Release Notes: `RELEASE_NOTES.md`
+## Что уже есть в репозитории
+- `lemmas_by_page/` — леммы по каждой странице (вход для построения индекса)
+- `inverted_index.txt` — готовый инвертированный индекс
+- `build_inverted_index.py` — сборка индекса
+- `boolean_search.py` — булев поиск
 
-## Что делает
-- Берёт список URL из `urls.txt`
-- Скачивает страницы (сырой HTML, без очистки)
-- Сохраняет каждую страницу в файл `dump/0001.txt`, `dump/0002.txt`, ...
-- Пишет `index.txt` с соответствием **номер файла → URL**
-- Токенизирует страницы и группирует токены по леммам (русский язык)
+## Запуск (если нужно пересчитать)
+Требования:
+- Python 3.10+
+- `pymorphy2` для лемматизации запроса
 
-## Установка
+Установка зависимостей:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Шаг 1. Подготовить список URL (один язык)
-Автоматически (пример: русская Википедия, 120 страниц):
+Построить индекс:
 ```bash
-python prepare_list.py --count 120 --lang ru --output urls.txt
+python build_inverted_index.py --input-dir lemmas_by_page --output inverted_index.txt
 ```
 
-Либо вручную заполните `urls.txt` (по одному URL в строке).
-
-## Шаг 2. Скачать страницы
-Пример для 100 страниц:
+Булев поиск:
 ```bash
-python crawler.py --input urls.txt --output-dir dump --index index.txt --max-pages 100
+python boolean_search.py --index inverted_index.txt --query "(Клеопатра AND Цезарь) OR (Антоний AND Цицерон) OR Помпей"
 ```
 
-Дополнительно:
-- `--delay 0.2` — пауза между запросами (в секундах)
-- `--timeout 20` — таймаут запроса
+Можно запускать без `--query` — тогда строка запроса будет прочитана из stdin.
 
-Для генерации списка URL можно увеличить таймаут и число повторов:
-```bash
-python prepare_list.py --count 120 --lang ru --output urls.txt --timeout 60 --retries 5
+## Формат инвертированного индекса
+`inverted_index.txt` содержит строки вида:
 ```
-
-Если часть URL не загрузилась, список будет в `report.txt`.
-
-## Шаг 3. Упаковать «выкачку»
-```bash
-tar -czf pages.tar.gz dump
-# или
-zip -r pages.zip dump
+<термин>\t<doc1> <doc2> <doc3> ...
 ```
-
-## Шаг 4. Токенизация и лемматизация
-```bash
-python process_texts.py --input-dir dump --tokens tokens.txt --lemmas lemmatized_tokens.txt
-```
-
-Форматы:
-- `tokens.txt`: `<токен>\\n`
-- `lemmatized_tokens.txt`: `<лемма> <токен1> <токен2> ... <токенN>\\n`
-- `tokens_by_page/0001.txt`: токены конкретной страницы
-- `lemmas_by_page/0001.txt`: леммы и токены конкретной страницы
-
-## Итоговые артефакты
-- `dump/` — файлы страниц (HTML внутри)
-- `index.txt` — номер файла и ссылка
-- `pages.tar.gz` или `pages.zip` — архив
-- `tokens.txt` — список токенов без дублей
-- `lemmatized_tokens.txt` — токены, сгруппированные по леммам
-- `tokens_by_page/` — токены по каждой странице
-- `lemmas_by_page/` — леммы по каждой странице
+Где `<doc>` — это идентификатор страницы (имя файла без расширения), например `0001`.
 
 ## Проверка без запуска кода
-Если преподавателю нужно посмотреть результат без запуска, достаточно открыть:
-- `pages.tar.gz`
-- `index.txt`
-- `tokens.txt`
-- `lemmatized_tokens.txt`
-- `tokens_by_page/`
-- `lemmas_by_page/`
-
-## Примечания
-- Все страницы должны быть одного языка. Для этого удобнее использовать один домен (например `ru.wikipedia.org`).
-- Краулер сохраняет HTML как есть — без очистки.
+Если преподавателю нужно только посмотреть результат, достаточно открыть:
+- `inverted_index.txt`
